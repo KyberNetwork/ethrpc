@@ -231,7 +231,7 @@ func packStatic(t *gethabi.Type, v reflect.Value, dst []byte) error {
 func packInt(t *gethabi.Type, v reflect.Value, dst []byte) error {
 	n := intBits(t)
 	switch k := v.Kind(); {
-	case v.Type() == uint256T:
+	case v.Type() == uint256T || v.Type() == int256T:
 		var u uint256.Int
 		if v.CanAddr() {
 			u = *(*uint256.Int)(v.Addr().UnsafePointer())
@@ -239,6 +239,9 @@ func packInt(t *gethabi.Type, v reflect.Value, dst []byte) error {
 			for i := range u {
 				u[i] = v.Index(i).Uint()
 			}
+		}
+		if v.Type() == int256T && t.T == gethabi.UintTy && u.Sign() < 0 {
+			return errInvalidSign
 		}
 		if n < 256 && (t.T == gethabi.UintTy && u.BitLen() > n || t.T == gethabi.IntTy && !fitsSigned(&u, n)) {
 			return errOverflow(t, u.Dec())

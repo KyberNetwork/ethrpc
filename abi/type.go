@@ -6,6 +6,7 @@ import (
 	"math/big"
 	"reflect"
 
+	"github.com/KyberNetwork/int256"
 	gethabi "github.com/ethereum/go-ethereum/accounts/abi"
 	"github.com/ethereum/go-ethereum/common"
 	"github.com/holiman/uint256"
@@ -15,6 +16,7 @@ var (
 	bigIntT    = reflect.TypeFor[big.Int]()
 	bigIntPtrT = reflect.TypeFor[*big.Int]()
 	uint256T   = reflect.TypeFor[uint256.Int]()
+	int256T    = reflect.TypeFor[int256.Int]() // same words as uint256.Int, two's complement
 	uint8T     = reflect.TypeFor[uint8]()
 	hashT      = reflect.TypeFor[common.Hash]()
 

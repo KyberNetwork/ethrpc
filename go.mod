@@ -5,6 +5,7 @@ go 1.24.0
 toolchain go1.24.7
 
 require (
+	github.com/KyberNetwork/int256 v0.1.4
 	github.com/KyberNetwork/logger v1.0.3
 	github.com/ethereum/go-ethereum v1.17.4
 	github.com/holiman/uint256 v1.3.2

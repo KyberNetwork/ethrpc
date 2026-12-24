@@ -261,6 +261,11 @@ func setInt(t *gethabi.Type, u *uint256.Int, dst reflect.Value) error {
 	switch k := dst.Kind(); {
 	case dst.Type() == uint256T:
 		*(*uint256.Int)(dst.Addr().UnsafePointer()) = *u
+	case dst.Type() == int256T:
+		if t.T == gethabi.UintTy && intBits(t) == 256 {
+			return errNative(t, dst.Type())
+		}
+		*(*uint256.Int)(dst.Addr().UnsafePointer()) = *u
 	case dst.Type() == bigIntPtrT:
 		b := new(big.Int)
 		toBig(t, u, b)
