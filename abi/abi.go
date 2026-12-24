@@ -22,8 +22,8 @@ func Pack(a *gethabi.ABI, name string, args ...any) ([]byte, error) {
 	if !ok {
 		return nil, fmt.Errorf("method '%s' not found", name)
 	}
-	buf := make([]byte, 4, 4+32*len(method.Inputs))
-	copy(buf, method.ID)
+	buf := make([]byte, 0, len(method.ID)+32*len(method.Inputs))
+	buf = append(buf, method.ID...)
 	return packArgs(method.Inputs, args, buf)
 }
 
