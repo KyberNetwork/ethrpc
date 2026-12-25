@@ -406,3 +406,20 @@ func TestPackMulticallTuples(t *testing.T) {
 	_, err = ethabi.Pack(&a, "nope")
 	require.True(t, strings.Contains(err.Error(), "not found"))
 }
+
+// Callers put raw calldata in Method.ID to send it verbatim, so the ID is not always 4 bytes long.
+func TestPackKeepsWholeMethodID(t *testing.T) {
+	for _, id := range [][]byte{nil, {1, 2}, {1, 2, 3, 4}, bytes.Repeat([]byte{7}, 68)} {
+		a := gethabi.ABI{Methods: map[string]gethabi.Method{
+			"raw": {ID: id},
+			"dyn": {ID: id, Inputs: args(t, "uint256", "bytes")},
+		}}
+		for name, vals := range map[string][]any{"raw": nil, "dyn": {big.NewInt(5), []byte("abc")}} {
+			want, err := a.Pack(name, vals...)
+			require.NoError(t, err)
+			got, err := ethabi.Pack(&a, name, vals...)
+			require.NoError(t, err)
+			require.True(t, bytes.Equal(want, got), "%x != %x", want, got)
+		}
+	}
+}

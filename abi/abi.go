@@ -22,8 +22,8 @@ func Pack(a *gethabi.ABI, name string, args ...any) ([]byte, error) {
 	if !ok {
 		return nil, fmt.Errorf("method '%s' not found", name)
 	}
-	buf := make([]byte, 4, 4+32*len(method.Inputs))
-	copy(buf, method.ID)
+	buf := make([]byte, 0, len(method.ID)+32*len(method.Inputs))
+	buf = append(buf, method.ID...)
 	return packArgs(method.Inputs, args, buf)
 }
 
@@ -64,13 +64,19 @@ func UnpackArgs(args gethabi.Arguments, v any, data []byte) error {
 		return fmt.Errorf("abi: Unpack(nil %T)", v)
 	}
 	dst := rv.Elem()
+	// Like geth, malformed data leaves v untouched: callers try several ABIs in turn and
+	// tell the one that matched by which output was filled.
+	if err := validate(args, data); err != nil {
+		return err
+	}
 
 	if len(args) == 1 { // geth's copyAtomic: a struct receives the value in field 0
 		t := &args[0].Type
 		if dst.Kind() == reflect.Struct && dst.Type() != bigIntT {
-			if dst.NumField() == 0 || !dst.Field(0).CanSet() {
+			if dst.NumField() == 0 {
 				return errUnmarshal(t, dst.Type())
 			}
+			// Not checked for CanSet: decode follows an embedded pointer to an unexported struct.
 			dst = dst.Field(0)
 		}
 		return decode(t, 0, data, dst)
@@ -120,6 +126,26 @@ func UnpackArgs(args gethabi.Arguments, v any, data []byte) error {
 			virtualArgs += typeSize(&arg.Type)/32 - 1
 		}
 		index++
+	}
+	return nil
+}
+
+// validate checks that data decodes as the non-indexed args, without writing anything.
+func validate(args gethabi.Arguments, data []byte) error {
+	index := 0
+	for i := range args {
+		if args[i].Indexed {
+			continue
+		}
+		t := &args[i].Type
+		if err := decode(t, index, data, reflect.Value{}); err != nil {
+			return err
+		}
+		if (t.T == gethabi.ArrayTy || t.T == gethabi.TupleTy) && !isDynamic(t) {
+			index += typeSize(t)
+		} else {
+			index += 32
+		}
 	}
 	return nil
 }

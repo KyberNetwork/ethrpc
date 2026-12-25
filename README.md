@@ -107,6 +107,7 @@ Supported integer types for any ABI `intN`/`uintN`:
 | Go type | Decode | Encode |
 |---|---|---|
 | `uint256.Int`, `*uint256.Int` | any size; signed values stay two's complement | uintN: must fit N bits; intN: read as two's complement, must fit intN |
+| `int256.Int`, `*int256.Int` (KyberNetwork/int256) | intN, and uintN narrower than 256 bits | must be in range; negative into uintN is rejected |
 | `*big.Int` | same values as go-ethereum | must be in range |
 | native `int8`..`int64`, `uint8`..`uint64`, `int`, `uint` | only if the Go type holds the whole ABI range | any value that fits |
 
